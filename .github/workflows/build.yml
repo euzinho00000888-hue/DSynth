@@ -11,7 +11,8 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: '3.11'}
       - run: pip install -r requirements.txt
-      - run: pyinstaller DSynth.spec
+      - shell: bash
+        run: $(command -v xvfb-run) pyinstaller DSynth.spec
       - uses: actions/upload-artifact@v6
         with: {name: 'DSynth-${{ matrix.os }}', path: dist/}
   android:
