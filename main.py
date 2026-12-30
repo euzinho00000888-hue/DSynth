@@ -14,17 +14,22 @@ from kivy.uix.image import Image
 from kivy.uix.slider import Slider
 from kivy.uix.label import Label
 from kivy.metrics import dp
-import engine
+import traceback
+try:
+    import engine
+    FALHA = None
+except Exception:
+    FALHA = traceback.format_exc()
 
 class Roll(Widget):
     def __init__(self, app, **kw):
         super().__init__(**kw); self.app = app
-        self.sx, self.top, self.zoom, self.sel = 0, 76, dp(80), None
+        self.sx, self.hi, self.zoom, self.sel = 0, 76, dp(80), None
         self.bind(size=self.draw, pos=self.draw)
 
     def rect(self, n):
         h = dp(24); w = self.zoom/480
-        return self.x+dp(40)+n['pos']*w-self.sx, self.top_y-(self.top-n['tone']+1)*h, n['dur']*w, h
+        return self.x+dp(40)+n['pos']*w-self.sx, self.top_y-(self.hi-n['tone']+1)*h, n['dur']*w, h
 
     @property
     def top_y(self): return self.y+self.height
@@ -38,7 +43,7 @@ class Roll(Widget):
         with self.canvas:
             rows = int(self.height/h)
             for i in range(rows):
-                tone = self.top-i
+                tone = self.hi-i
                 Color(*((.11,.11,.15) if tone%12 in (1,3,6,8,10) else (.16,.16,.21)))
                 Rectangle(pos=(self.x, self.top_y-(i+1)*h), size=(self.width, h-1))
             beat = -self.sx % self.zoom
@@ -52,7 +57,7 @@ class Roll(Widget):
                 Rectangle(pos=(x,y), size=(w-2,hh-2))
                 self.text(n['lyric'], x+dp(3), y+dp(3))
             for i in range(rows):
-                t = self.top-i
+                t = self.hi-i
                 if t%12 == 0: self.text(f'C{t//12-1}', self.x+dp(3), self.top_y-(i+1)*h+dp(3))
 
     def on_touch_down(self, t):
@@ -70,7 +75,7 @@ class Roll(Widget):
         else:
             pos = int(max(0, (t.x-self.x-dp(40)+self.sx)/self.zoom*480)//120*120)
             self.app.snapshot()
-            self.sel = dict(pos=pos, dur=480, tone=self.top-int((self.top_y-t.y)/dp(24)), lyric=self.app.lyric.text or 'a')
+            self.sel = dict(pos=pos, dur=480, tone=self.hi-int((self.top_y-t.y)/dp(24)), lyric=self.app.lyric.text or 'a')
             self.app.track['notes'].append(self.sel)
         t.grab(self); self.draw(); return True
 
@@ -83,10 +88,18 @@ class Roll(Widget):
         self.draw(); return True
 
     def move(self, x, y):
-        self.sx = max(0, self.sx+x*self.zoom); self.top = max(24, min(108, self.top+y)); self.draw()
+        self.sx = max(0, self.sx+x*self.zoom); self.hi = max(24, min(108, self.hi+y)); self.draw()
 
 class DSynth(App):
     def build(self):
+        try:
+            if FALHA: raise RuntimeError(FALHA)
+            return self.make()
+        except Exception:
+            self.quebrou = True
+            return TextInput(text=traceback.format_exc(), readonly=True)
+
+    def make(self):
         self.proj = dict(version=2, bpm=120, tracks=[engine.track('Faixa 1')])
         self.t = 0
         self.history, self.sound = [], None
@@ -138,6 +151,11 @@ class DSynth(App):
         self.icon_img.source, self.icon_img.opacity = (p if ok else ''), int(ok)
 
     def on_start(self):
+        if getattr(self, 'quebrou', False): return
+        try: self.permissoes()
+        except Exception: self.msg(traceback.format_exc())
+
+    def permissoes(self):
         if 'ANDROID_ARGUMENT' in os.environ:
             from jnius import autoclass
             Env = autoclass('android.os.Environment')
@@ -187,7 +205,7 @@ class DSynth(App):
     def load(self, p):
         self.proj = engine.open_project(p); self.history = []; self.go(0)
         self.bpm.text = str(self.proj['bpm']); self.roll.sx = 0
-        if self.track['notes']: self.roll.top = min(108, max(n['tone'] for n in self.track['notes'])+3)
+        if self.track['notes']: self.roll.hi = min(108, max(n['tone'] for n in self.track['notes'])+3)
         self.roll.draw()
     def save(self, p):
         self.sync(); engine.save(self.proj, p if p.endswith('.dsynth') else p+'.dsynth')
