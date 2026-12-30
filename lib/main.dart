@@ -116,7 +116,7 @@ class _HomeState extends State<Home> {
         final p = join(widget.data, 'preview.wav');
         await export(p);
         sound = await SoLoud.instance.loadFile(p);
-        await SoLoud.instance.play(sound!);
+        SoLoud.instance.play(sound!);
       });
 
   Future<void> use(String folder) async {
