@@ -29,6 +29,8 @@ jobs:
           pip install buildozer cython==3.0.11 setuptools
       - uses: actions/cache@v5
         with: {path: .buildozer, key: android-v1}
+      - uses: actions/cache@v5
+        with: {path: .buildozer, key: android-v1}
       - run: buildozer -v android debug
       - uses: actions/upload-artifact@v6
         with: {name: DSynth-android, path: bin/*.apk}
