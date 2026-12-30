@@ -1,36 +1,31 @@
 name: build
 on: [push, workflow_dispatch]
 jobs:
-  desktop:
+  build:
     strategy:
       fail-fast: false
-      matrix: {os: [windows-latest, ubuntu-22.04]}
+      matrix:
+        include:
+          - {target: apk, platform: android, os: ubuntu-latest, out: build/app/outputs/flutter-apk/app-release.apk}
+          - {target: linux, platform: linux, os: ubuntu-22.04, out: build/linux/x64/release/bundle/}
+          - {target: windows, platform: windows, os: windows-latest, out: build/windows/x64/runner/Release/}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: {python-version: '3.11'}
-      - run: pip install -r requirements.txt
-      - shell: bash
-        run: $(command -v xvfb-run) pyinstaller DSynth.spec
-      - uses: actions/upload-artifact@v6
-        with: {name: 'DSynth-${{ matrix.os }}', path: dist/}
-  android:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: {python-version: '3.11'}
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '17'}
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev autopoint gettext
-          pip install buildozer cython==3.0.11 setuptools
-      - uses: actions/cache@v5
-        with: {path: .buildozer, key: android-v1}
-      - uses: actions/cache@v5
-        with: {path: .buildozer, key: android-v1}
-      - run: buildozer -v android debug
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libasound2-dev
+      - run: flutter create --org org.dsynth --project-name dsynth --platforms ${{ matrix.platform }} .
+      - if: matrix.platform == 'android'
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          P='<uses-permission android:name="android.permission.'
+          sed -i "s|<application|${P}READ_EXTERNAL_STORAGE\"/>${P}WRITE_EXTERNAL_STORAGE\"/>${P}MANAGE_EXTERNAL_STORAGE\"/>\n    <application android:requestLegacyExternalStorage=\"true\"|" $M
+          sed -i 's|android:label="dsynth"|android:label="DSynth"|' $M
+      - run: flutter pub get
+      - run: flutter build ${{ matrix.target }} --release
       - uses: actions/upload-artifact@v6
-        with: {name: DSynth-android, path: bin/*.apk}
+        with: {name: 'DSynth-${{ matrix.platform }}', path: '${{ matrix.out }}'}

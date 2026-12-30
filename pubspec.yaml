@@ -1,0 +1,17 @@
+name: dsynth
+description: Sintetizador de voz DSynth
+publish_to: none
+version: 0.2.0+2
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_soloud: ^5.5.1
+  path_provider: ^2.1.0
+  permission_handler: ^12.0.0
+  archive: ^4.0.0
+  xml: ^6.5.0
+  yaml: ^3.1.0
+flutter:
+  uses-material-design: true

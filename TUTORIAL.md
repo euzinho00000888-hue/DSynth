@@ -1,24 +1,24 @@
-# DSynth: compilar usando só o celular
+# DSynth (Flutter): compilar usando só o celular
 
-1. Instale o Termux pelo F-Droid e crie uma conta no GitHub.
-2. No Termux:
+Baixe o `DSynth.zip` para a pasta Downloads e rode no Termux.
+**Atenção:** isto apaga todos os arquivos do repositório `DSynth` (o histórico de commits continua).
+Se o repositório tiver outro nome, troque no comando `gh repo clone`.
 
 ```sh
-pkg update && pkg upgrade -y
-pkg install -y git gh unzip
+pkg update && pkg install -y git gh unzip
 termux-setup-storage
-cd ~ && unzip ~/storage/downloads/DSynth.zip && cd DSynth
 gh auth login          # GitHub.com > HTTPS > navegador
 gh auth setup-git
 git config --global user.name "Seu Nome"
 git config --global user.email "voce@exemplo.com"
-git init -b main
-git add .
-git commit -m "DSynth 0.1"
-gh repo create DSynth --public --source=. --push
+
+cd ~ && gh repo clone DSynth dsynth-flutter && cd dsynth-flutter &&
+git rm -rfq --ignore-unmatch . && git clean -fdxq &&
+unzip -o ~/storage/downloads/DSynth.zip &&
+git add -A && git commit -m "DSynth em Flutter" && git push -u origin HEAD
 ```
 
-3. A compilação começa sozinha no GitHub (o Android pode levar bem mais que o desktop).
+Se o push for recusado citando `workflow`, rode `gh auth refresh -s workflow` e depois `git push -u origin HEAD`.
 
 ```sh
 gh run watch                 # acompanhar
@@ -26,10 +26,8 @@ gh run view --log-failed     # ver erros
 gh run download -D ~/storage/downloads/DSynth-build
 ```
 
-4. Para atualizar: `git add . && git commit -m "mudança" && git push`
-
-No Android, instale o APK e libere o acesso a todos os arquivos quando o app pedir.
-No Linux: `chmod +x DSynth && ./DSynth`
+No Android, desinstale o DSynth antigo antes (a assinatura mudou) e libere o acesso a todos os arquivos.
+No Linux: `chmod +x dsynth && ./dsynth` (mantenha a pasta inteira junto).
 
 ## Criar um cantor
 
